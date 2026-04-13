@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HP Agroshop">
+<meta name="theme-color" content="#0a0f1e">
+<title>HP Agroshop — Vendedor</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --bg:#07111f; --s1:#0f1c2e; --s2:#162438; --s3:#1c2e42;
+  --bd:#1e3048; --acc:#e05c2a;
+  --grn:#22c55e; --yel:#f7c948; --red:#ef4444; --blu:#3b82f6;
+  --tx:#e4edf8; --mu:#5d7a99;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html { height:100%; }
+body {
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg); color:var(--tx);
+  height:100%; display:flex; flex-direction:column;
+  overflow:hidden;
+  padding-top: var(--safe-top);
+}
+
+/* ── LOGIN ── */
+#login-screen {
+  position:fixed; inset:0; z-index:999;
+  background:var(--bg);
+  display:flex; align-items:center; justify-content:center;
+  padding:24px;
+}
+.login-box { width:100%; max-width:360px; }
+.login-logo {
+  font-family:'Syne',sans-serif; font-weight:800; font-size:28px;
+  color:var(--acc); text-align:center; margin-bottom:6px;
+}
+.login-logo span { color:var(--tx); font-weight:600; }
+.login-sub { text-align:center; font-size:13px; color:var(--mu); margin-bottom:32px; }
+.login-field { margin-bottom:16px; }
+.login-field label { display:block; font-size:11px; font-weight:600; color:var(--mu); text-transform:uppercase; letter-spacing:.7px; margin-bottom:7px; }
+.login-field input {
+  width:100%; background:var(--s1); border:1px solid var(--bd);
+  border-radius:12px; padding:15px 16px; color:var(--tx);
+  font-family:'DM Sans',sans-serif; font-size:16px; outline:none;
+}
+.login-field input:focus { border-color:var(--acc); }
+.login-btn {
+  width:100%; background:var(--acc); color:#fff; border:none;
+  border-radius:12px; padding:16px; font-family:'DM Sans',sans-serif;
+  font-size:16px; font-weight:700; cursor:pointer; margin-top:8px;
+}
+.login-err { color:var(--red); font-size:13px; text-align:center; margin-top:12px; display:none; }
+
+/* ── HEADER ── */
+header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px;
+  background:var(--s1); border-bottom:1px solid var(--bd);
+  flex-shrink:0;
+}
+.logo-sm { font-family:'Syne',sans-serif; font-weight:800; font-size:15px; color:var(--acc); }
+.logo-sm span { color:var(--tx); font-weight:600; }
+.user-chip {
+  display:flex; align-items:center; gap:8px;
+  background:var(--s2); border-radius:20px; padding:6px 12px;
+  font-size:12px;
+}
+.uav { width:24px; height:24px; border-radius:50%; background:var(--acc); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+
+/* ── CONTENT ── */
+#app { display:none; flex-direction:column; height:100%; }
+.pages { flex:1; overflow:hidden; position:relative; }
+.page { display:none; position:absolute; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.page.active { display:block; }
+.pscroll { padding:16px; padding-bottom:calc(80px + var(--safe-bot)); }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  display:flex; align-items:stretch;
+  background:var(--s1); border-top:1px solid var(--bd);
+  flex-shrink:0;
+  padding-bottom: var(--safe-bot);
+}
+.bnav-btn {
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; padding:10px 4px; gap:4px;
+  border:none; background:transparent; color:var(--mu);
+  font-family:'DM Sans',sans-serif; font-size:10px; font-weight:500;
+  cursor:pointer; transition:color .2s; min-height:58px;
+}
+.bnav-btn .ico { font-size:22px; line-height:1; }
+.bnav-btn.active { color:var(--acc); }
+.bnav-btn.active .ico { transform:scale(1.1); }
+
+/* ── COMPONENTS ── */
+.stitle {
+  font-family:'Syne',sans-serif; font-size:18px; font-weight:700;
+  margin-bottom:16px;
+}
+.card {
+  background:var(--s1); border:1px solid var(--bd);
+  border-radius:14px; padding:16px; margin-bottom:14px;
+}
+.field { margin-bottom:12px; }
+.field label { display:block; font-size:11px; font-weight:600; color:var(--mu); text-transform:uppercase; letter-spacing:.6px; margin-bottom:6px; }
+.field input, .field select, .field textarea {
+  width:100%; background:var(--bg); border:1px solid var(--bd);
+  border-radius:10px; padding:13px 14px; color:var(--tx);
+  font-family:'DM Sans',sans-serif; font-size:15px; outline:none;
+  -webkit-appearance:none;
+}
+.field input:focus, .field select:focus { border-color:var(--acc); }
+.field select { background-image:none; }
+.field textarea { min-height:80px; resize:vertical; }
+
+.btn {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; padding:15px; border-radius:12px; border:none;
+  font-family:'DM Sans',sans-serif; font-size:15px; font-weight:700;
+  cursor:pointer; transition:all .2s;
+}
+.btn-p { background:var(--acc); color:#fff; }
+.btn-g { background:#25d366; color:#fff; }
+.btn-b { background:var(--blu); color:#fff; }
+.btn-o { background:transparent; border:1px solid var(--bd); color:var(--mu); }
+.btn + .btn { margin-top:10px; }
+
+/* ── BUSCA ── */
+.search-big {
+  width:100%; background:var(--s1); border:2px solid var(--bd);
+  border-radius:14px; padding:16px 18px; color:var(--tx);
+  font-family:'DM Sans',sans-serif; font-size:17px; outline:none;
+  margin-bottom:14px;
+}
+.search-big:focus { border-color:var(--acc); }
+
+.prod-card {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px; border-bottom:1px solid var(--bd);
+  cursor:pointer; transition:background .15s;
+  background:var(--s1);
+}
+.prod-card:first-child { border-radius:14px 14px 0 0; }
+.prod-card:last-child { border-bottom:none; border-radius:0 0 14px 14px; }
+.prod-card:only-child { border-radius:14px; }
+.prod-card:active { background:var(--s2); }
+.prod-nome { font-size:14px; font-weight:600; margin-bottom:3px; }
+.prod-cod { font-size:11px; color:var(--mu); }
+.prod-preco { font-family:'Syne',sans-serif; font-size:18px; font-weight:800; color:var(--grn); white-space:nowrap; }
+
+/* ── PRODUTO SELECIONADO ── */
+.selected-card {
+  background:var(--s1); border:2px solid var(--acc);
+  border-radius:14px; padding:16px; margin-bottom:14px;
+}
+.selected-preco {
+  font-family:'Syne',sans-serif; font-size:36px; font-weight:800;
+  color:var(--grn); margin:8px 0 4px;
+}
+
+/* ── ORÇAMENTO ── */
+.item-row {
+  display:flex; align-items:center; gap:10px;
+  padding:12px 0; border-bottom:1px solid var(--bd);
+}
+.item-row:last-child { border-bottom:none; }
+.item-info { flex:1; min-width:0; }
+.item-nome { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.item-cod { font-size:11px; color:var(--mu); }
+.item-preco { font-size:13px; font-weight:700; color:var(--grn); white-space:nowrap; }
+.qty-ctrl { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.qty-btn {
+  width:28px; height:28px; border-radius:50%;
+  border:1px solid var(--bd); background:var(--s2);
+  color:var(--tx); font-size:18px; line-height:1;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer;
+}
+.qty-num { font-size:14px; font-weight:700; min-width:20px; text-align:center; }
+
+.total-box {
+  background:var(--s2); border-radius:12px; padding:16px;
+  display:flex; justify-content:space-between; align-items:center;
+  margin-top:14px;
+}
+.total-lbl { font-size:13px; color:var(--mu); }
+.total-val { font-family:'Syne',sans-serif; font-size:24px; font-weight:800; color:var(--grn); }
+
+/* ── COMISSÃO ── */
+.comissao-box {
+  background:rgba(167,139,250,.1); border:1px solid rgba(167,139,250,.3);
+  border-radius:10px; padding:12px 14px; margin-top:10px;
+  display:none;
+}
+.comissao-lbl { font-size:11px; color:#a78bfa; font-weight:600; text-transform:uppercase; letter-spacing:.6px; margin-bottom:4px; }
+.comissao-val { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; color:#a78bfa; }
+.comissao-det { font-size:11px; color:var(--mu); margin-top:3px; }
+
+/* ── COTAÇÕES ── */
+.cot-card {
+  background:var(--s1); border:1px solid var(--bd);
+  border-radius:12px; padding:14px 16px; margin-bottom:10px;
+}
+.cot-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.cot-cliente { font-size:15px; font-weight:700; }
+.cot-valor { font-size:16px; font-weight:800; color:var(--grn); }
+.cot-info { font-size:12px; color:var(--mu); display:flex; flex-wrap:wrap; gap:6px; }
+.badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:20px; font-size:10px; font-weight:700; }
+.badge.frio { background:rgba(59,130,246,.15); color:#3b82f6; }
+.badge.morno { background:rgba(247,201,72,.15); color:#f7c948; }
+.badge.quente { background:rgba(239,68,68,.15); color:#ef4444; }
+.badge.aberto { background:rgba(247,201,72,.15); color:#f7c948; }
+.badge.ganho { background:rgba(34,197,94,.15); color:#22c55e; }
+.badge.perdido { background:rgba(239,68,68,.15); color:#ef4444; }
+.aging-warn { color:var(--yel); font-weight:700; }
+.aging-over { color:var(--red); font-weight:700; }
+
+/* ── NOTIF ── */
+.notif {
+  position:fixed; bottom:calc(70px + var(--safe-bot)); left:16px; right:16px;
+  background:var(--s2); border:1px solid var(--acc);
+  border-radius:12px; padding:14px 18px;
+  font-size:14px; font-weight:600; text-align:center;
+  z-index:9999; transform:translateY(20px); opacity:0; transition:all .3s;
+}
+.notif.on { transform:translateY(0); opacity:1; }
+
+/* ── EMPTY ── */
+.empty { text-align:center; padding:48px 20px; color:var(--mu); }
+.empty .ei { font-size:40px; display:block; margin-bottom:12px; }
+
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-thumb { background:var(--bd); border-radius:3px; }
+
+/* PDF MODAL */
+#pdf-modal {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,.85); overflow-y:auto;
+  padding:16px;
+}
+#pdf-modal.open { display:block; }
+.pdf-modal-box {
+  background:#fff; color:#222; border-radius:14px;
+  max-width:500px; margin:0 auto; padding:28px;
+  font-family:'DM Sans',sans-serif;
+}
+.pdf-actions {
+  display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;
+}
+.pdf-actions button {
+  flex:1; padding:13px; border-radius:10px; border:none;
+  font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer;
+}
+.pdf-print { background:var(--acc); color:#fff; }
+.pdf-close { background:var(--s2); color:var(--tx); }
+
+/* Proposta */
+.prop-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; padding-bottom:14px; border-bottom:3px solid #e05c2a; }
+.prop-logo { font-size:20px; font-weight:800; color:#e05c2a; font-family:'Syne',sans-serif; }
+.prop-logo span { color:#222; font-weight:600; }
+.prop-meta { text-align:right; font-size:11px; color:#555; line-height:1.7; }
+.prop-section { margin-bottom:18px; }
+.prop-section h3 { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:#888; margin-bottom:8px; border-bottom:1px solid #eee; padding-bottom:5px; }
+.prop-row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #f5f5f5; font-size:12px; }
+.prop-row .lbl { color:#555; }
+.prop-row .val { font-weight:600; }
+.prop-total-box { background:#1a3050; color:#fff; border-radius:8px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+.prop-total-lbl { font-size:12px; }
+.prop-total-val { font-size:22px; font-weight:800; }
+.prop-items-table { width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; }
+.prop-items-table thead tr { background:#1a3050; color:#fff; }
+.prop-items-table th { padding:7px 8px; text-align:left; }
+.prop-items-table td { padding:6px 8px; border-bottom:1px solid #eee; }
+.prop-footer { margin-top:20px; padding-top:12px; border-top:1px solid #eee; font-size:10px; color:#aaa; text-align:center; line-height:1.7; }
+
+@media print {
+  body > *:not(#pdf-modal) { display:none !important; }
+  #pdf-modal { display:block !important; position:static !important; background:#fff !important; padding:0 !important; }
+  .pdf-modal-box { box-shadow:none !important; border-radius:0 !important; max-width:100% !important; }
+  .pdf-actions { display:none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">HP <span>Agroshop</span></div>
+    <div class="login-sub">App do Vendedor</div>
+    <div class="login-field">
+      <label>Usuário</label>
+      <input id="l-user" type="text" placeholder="seu.usuario" autocapitalize="none" autocorrect="off">
+    </div>
+    <div class="login-field">
+      <label>Senha</label>
+      <input id="l-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Entrar</button>
+    <div class="login-err" id="l-err">Usuário ou senha incorretos</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="logo-sm">HP <span>Agroshop</span></div>
+    <div class="user-chip">
+      <div class="uav" id="hdr-av"></div>
+      <span id="hdr-nome" style="font-size:12px;font-weight:600"></span>
+    </div>
+  </header>
+
+  <div class="pages">
+
+    <!-- BUSCA -->
+    <div class="page active" id="pg-busca">
+    <div class="pscroll">
+      <div class="stitle">Busca de Preco</div>
+      <input class="search-big" id="bp-input" type="search" placeholder="Buscar produto ou codigo..." oninput="buscaRapida()" autocomplete="off">
+
+      <div class="field">
+        <select id="bp-marca" onchange="buscaRapida()" style="font-size:13px">
+          <option value="">Todas as marcas</option>
+        </select>
+      </div>
+
+      <!-- Produto selecionado -->
+      <div id="bp-sel" class="selected-card" style="display:none">
+        <div style="font-size:11px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.6px">Produto</div>
+        <div id="bp-sel-nome" style="font-size:17px;font-weight:700;margin-top:6px"></div>
+        <div id="bp-sel-cod" style="font-size:12px;color:var(--mu);margin-bottom:4px"></div>
+        <div class="selected-preco" id="bp-sel-preco"></div>
+        <div id="bp-sel-marca" style="font-size:12px;color:var(--mu);margin-bottom:14px"></div>
+        <button class="btn btn-p" onclick="addAoOrc()">+ Adicionar ao Orcamento</button>
+        <button class="btn btn-g" style="margin-top:8px" onclick="waPreco()">Enviar pelo WhatsApp</button>
+      </div>
+
+      <!-- Lista de resultados -->
+      <div id="bp-lista"></div>
+    </div>
+    </div>
+
+    <!-- ORCAMENTO -->
+    <div class="page" id="pg-orc">
+    <div class="pscroll">
+      <div class="stitle">Orcamento Rapido</div>
+
+      <div class="card">
+        <div class="field">
+          <label>Cliente / Produtor</label>
+          <input id="orc-cliente" type="text" placeholder="Nome do cliente">
+        </div>
+        <div class="field">
+          <label>Pagamento</label>
+          <select id="orc-pgto">
+            <option value="avista">A Vista</option>
+            <option value="prazo_2">Prazo 2x</option>
+            <option value="prazo_3">Prazo 3x</option>
+            <option value="prazo_4">Prazo 4x</option>
+            <option value="prazo_6">Prazo 6x</option>
+            <option value="financiamento">Financiamento</option>
+            <option value="consorcio">Consorcio</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Temperatura</label>
+          <select id="orc-temp">
+            <option value="frio">Frio</option>
+            <option value="morno">Morno</option>
+            <option value="quente">Quente</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Itens -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700">Itens</div>
+          <button onclick="goPage('busca')" style="background:var(--acc);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer">+ Produto</button>
+        </div>
+        <div id="orc-itens">
+          <div class="empty"><span class="ei">🛒</span>Nenhum item ainda<br><small>Vá em Busca e adicione produtos</small></div>
+        </div>
+        <!-- Desconto -->
+        <div id="orc-desc-wrap" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)">
+          <div class="field" style="margin:0">
+            <label>Desconto Geral (%)</label>
+            <input id="orc-desc" type="number" min="0" max="100" step="0.5" placeholder="0" oninput="calcTotal()">
+          </div>
+        </div>
+        <!-- Total -->
+        <div class="total-box" id="orc-total-box" style="display:none">
+          <div class="total-lbl">Total</div>
+          <div class="total-val" id="orc-total"></div>
+        </div>
+        <!-- Comissão (só visível para o vendedor) -->
+        <div class="comissao-box" id="orc-comissao-box">
+          <div class="comissao-lbl">Sua Comissao Estimada</div>
+          <div class="comissao-val" id="orc-comissao-val"></div>
+          <div class="comissao-det" id="orc-comissao-det"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-p" onclick="salvarOrc()">Salvar Cotacao</button>
+      <button class="btn btn-g" onclick="waOrcamento()" style="margin-top:10px">WhatsApp</button>
+      <button class="btn btn-b" onclick="gerarPDF()" style="margin-top:10px">Gerar PDF / Imprimir</button>
+      <button class="btn btn-o" onclick="limparOrc()" style="margin-top:10px">Limpar</button>
+    </div>
+    </div>
+
+    <!-- COTAÇÕES -->
+    <div class="page" id="pg-cots">
+    <div class="pscroll">
+      <div class="stitle">Minhas Cotacoes</div>
+      <div id="cots-lista"><div class="empty"><span class="ei">📋</span>Nenhuma cotacao ainda</div></div>
+    </div>
+    </div>
+
+    <!-- CLIENTE -->
+    <div class="page" id="pg-cad">
+    <div class="pscroll">
+      <div class="stitle">Cadastrar Cliente</div>
+      <div class="card">
+        <div class="field"><label>Nome Completo</label><input id="cad-nome" type="text" placeholder="Nome do produtor"></div>
+        <div class="field"><label>Telefone / WhatsApp</label><input id="cad-tel" type="tel" placeholder="(55) 99999-9999"></div>
+        <div class="field"><label>Municipio</label><input id="cad-cidade" type="text" placeholder="Ex: Ijui"></div>
+        <div class="field"><label>Estado</label>
+          <select id="cad-estado">
+            <option value="">Selecione...</option>
+            <option value="RS">RS</option><option value="SC">SC</option>
+            <option value="PR">PR</option><option value="SP">SP</option>
+            <option value="MS">MS</option>
+          </select>
+        </div>
+        <div class="field"><label>CPF / CNPJ</label><input id="cad-doc" type="text" placeholder="Opcional"></div>
+        <div class="field"><label>Observacoes</label><textarea id="cad-obs" placeholder="Cultura, tamanho da propriedade..."></textarea></div>
+        <button class="btn btn-p" onclick="salvarCliente()">Cadastrar Cliente</button>
+      </div>
+    </div>
+    </div>
+
+  </div><!-- /pages -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="bnav-btn active" onclick="goPage('busca',this)">
+      <span class="ico">🔎</span>Busca
+    </button>
+    <button class="bnav-btn" onclick="goPage('orc',this)">
+      <span class="ico">🛒</span>Orcamento
+    </button>
+    <button class="bnav-btn" onclick="goPage('cots',this)">
+      <span class="ico">📋</span>Cotacoes
+    </button>
+    <button class="bnav-btn" onclick="goPage('cad',this)">
+      <span class="ico">➕</span>Cliente
+    </button>
+  </nav>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<!-- MODAL DETALHE COTAÇÃO -->
+<div id="cot-modal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.85);overflow-y:auto;padding:16px">
+  <div style="background:var(--s1);border:1px solid var(--bd2);border-radius:14px;max-width:500px;margin:0 auto;padding:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700">Detalhe da Cotacao</div>
+      <button onclick="document.getElementById('cot-modal').style.display='none'" style="background:var(--s2);border:none;color:var(--mu);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px">Fechar</button>
+    </div>
+    <div id="cot-modal-content"></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+      <button class="btn btn-b" onclick="gerarPDFCot()">Gerar PDF / Imprimir</button>
+      <button class="btn btn-g" onclick="compartilharCotWA()">Enviar pelo WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PDF -->
+<div id="pdf-modal">
+  <div class="pdf-modal-box">
+    <div class="pdf-actions">
+      <button class="pdf-print" onclick="window.print()">Imprimir / Salvar PDF</button>
+      <button style="flex:1;padding:13px;border-radius:10px;border:none;background:#25d366;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer" onclick="compartilharPDFWA()">WhatsApp</button>
+      <button class="pdf-close" onclick="document.getElementById('pdf-modal').classList.remove('open')">Fechar</button>
+    </div>
+    <div id="pdf-content"></div>
+  </div>
+</div>
+
+<script>
+// ═══ FIREBASE ═══
+const firebaseConfig = {
+  apiKey: "AIzaSyAF43jLOhn5fT1rc4_o--DUep_fYqlu4nw",
+  authDomain: "hp-agroshop-crm.firebaseapp.com",
+  projectId: "hp-agroshop-crm",
+  storageBucket: "hp-agroshop-crm.firebasestorage.app",
+  messagingSenderId: "103259883596",
+  appId: "1:103259883596:web:61b29360172fc861de0ce9"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ═══ ESTADO ═══
+let DB = { produtos:[], marcas:[], users:[], cadastros:[], cotacoes:[] };
+let SESSION = null;
+let orcItens = [];
+let bpSel = null;
+
+const PGTO = {avista:'A Vista',financiamento:'Financiamento',consorcio:'Consorcio','prazo_2':'2x','prazo_3':'3x','prazo_4':'4x','prazo_6':'6x'};
+const EMPRESA = {nome:'HP Agroshop',fone:'(055) 3019-1909',cel:'(055) 99610-7018',email:'hpagroshop.financeiro01@outlook.com'};
+
+// ═══ HELPERS ═══
+function v(id){ const e=document.getElementById(id); return e?e.value:''; }
+function sv(id,val){ const e=document.getElementById(id); if(e) e.value=val; }
+function norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
+function fmtBRL(n){ return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0); }
+function fmtDate(d){ if(!d)return '--'; const[y,m,dd]=d.split('-'); return dd+'/'+m+'/'+y; }
+function diasDesde(d){ if(!d)return null; return Math.floor((new Date()-new Date(d+'T00:00:00'))/86400000); }
+function notif(msg){ const e=document.getElementById('notif'); e.textContent=msg; e.classList.add('on'); setTimeout(function(){e.classList.remove('on');},3000); }
+function getMargem(marca){ const m=DB.marcas.find(function(x){return norm(x.nome)===norm(marca);}); return m?parseFloat(m.margem)||0:0; }
+
+// ═══ LOGIN ═══
+// Usuários padrão SEMPRE disponíveis — independente do Firebase
+const DEFAULT_USERS = [
+  {id:'1',nome:'Eduardo (Admin)',user:'admin',      pass:'admin123',  role:'admin',      vendedor:''},
+  {id:'2',nome:'Secretaria HP',  user:'secretaria', pass:'hpagro2025',role:'secretaria', vendedor:''},
+];
+
+async function doLogin(){
+  const u = v('l-user').trim();
+  const p = v('l-pass');
+  const btn = document.querySelector('.login-btn');
+  btn.textContent = 'Entrando...'; btn.disabled = true;
+
+  // Tentar logar imediatamente com padrões + Firebase (até 3s)
+  let tries = 0;
+  while(DB.users.length === 0 && tries < 12){ 
+    await new Promise(r=>setTimeout(r,250)); 
+    tries++; 
+  }
+
+  // Sempre combinar Firebase + padrões
+  const merged = [...DEFAULT_USERS];
+  DB.users.forEach(function(fu){
+    if(!merged.find(function(x){return x.user===fu.user;})) merged.push(fu);
+    else {
+      // Atualizar senha do Firebase (pode ter sido alterada)
+      const idx = merged.findIndex(function(x){return x.user===fu.user;});
+      if(idx>=0) merged[idx] = fu;
+    }
+  });
+
+  const found = merged.find(function(x){ return x.user===u && x.pass===p; });
+  btn.textContent = 'Entrar'; btn.disabled = false;
+
+  if(!found){
+    const errEl = document.getElementById('l-err');
+    errEl.style.display = 'block';
+    errEl.textContent = DB.users.length===0 
+      ? 'Sem conexao. Verifique o WiFi e tente novamente.' 
+      : 'Usuario ou senha incorretos';
+    return;
+  }
+  document.getElementById('l-err').style.display = 'none';
+  SESSION = found;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  setupApp();
+  startListeners();
+}
+
+function setupApp(){
+  const av = document.getElementById('hdr-av');
+  av.textContent = SESSION.nome.charAt(0).toUpperCase();
+  document.getElementById('hdr-nome').textContent = SESSION.nome.split(' ')[0];
+}
+
+// ═══ FIREBASE LISTENERS ═══
+function startListeners(){
+  db.collection('users').onSnapshot(function(snap){
+    DB.users = snap.docs.map(function(d){return d.data();});
+  });
+  db.collection('produtos').onSnapshot(function(snap){
+    DB.produtos = snap.docs.map(function(d){return d.data();});
+    updMarcasSel();
+  });
+  db.collection('marcas').onSnapshot(function(snap){
+    DB.marcas = snap.docs.map(function(d){return d.data();});
+    updMarcasSel();
+  });
+  db.collection('cotacoes').onSnapshot(function(snap){
+    DB.cotacoes = snap.docs.map(function(d){return d.data();}
+    ).sort(function(a,b){return (b.data||'').localeCompare(a.data||'');});
+    renderCots();
+  });
+  db.collection('cadastros').onSnapshot(function(snap){
+    DB.cadastros = snap.docs.map(function(d){return d.data();});
+  });
+}
+
+// ═══ INIT FIREBASE — carregar users antes do login ═══
+db.collection('users').get().then(function(snap){
+  DB.users = snap.docs.map(function(d){return d.data();});
+}).catch(function(){ /* sem internet, usa padrões */ });
+
+// ═══ NAVEGAÇÃO ═══
+function goPage(id, btn){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.bnav-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('pg-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  else {
+    // Encontrar o botão correspondente
+    document.querySelectorAll('.bnav-btn').forEach(function(b){
+      if(b.getAttribute('onclick') && b.getAttribute('onclick').includes("'"+id+"'")) b.classList.add('active');
+    });
+  }
+  if(id==='cots') renderCots();
+}
+
+// ═══ BUSCA RÁPIDA ═══
+function updMarcasSel(){
+  const sel = document.getElementById('bp-marca');
+  if(!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todas as marcas</option>';
+  const marcas = [...new Set(DB.produtos.map(function(p){return p.marca;}).filter(Boolean))].sort();
+  marcas.forEach(function(m){
+    const o = document.createElement('option');
+    o.value = m; o.textContent = m;
+    sel.appendChild(o);
+  });
+  sel.value = cur;
+}
+
+function buscaRapida(){
+  const busca = norm(v('bp-input'));
+  const marca = v('bp-marca');
+  const lista = document.getElementById('bp-lista');
+
+  if(busca.length < 1 && !marca){ lista.innerHTML=''; return; }
+
+  let arr = DB.produtos.slice();
+  if(busca) arr = arr.filter(function(p){
+    return norm(p.codigo||'').includes(busca) || norm(p.descricao||'').includes(busca);
+  });
+  if(marca) arr = arr.filter(function(p){ return p.marca===marca; });
+  arr = arr.slice(0, 30);
+
+  if(!arr.length){
+    lista.innerHTML = '<div class="empty"><span class="ei">📦</span>Nenhum produto encontrado</div>';
+    return;
+  }
+
+  lista.innerHTML = arr.map(function(p){
+    const preco = p.preco_venda || p.preco_custo || 0;
+    return '<div class="prod-card" data-cod="'+p.codigo+'" onclick="selProd(this.dataset.cod)">'
+      +'<div><div class="prod-nome">'+p.descricao+'</div>'
+      +'<div class="prod-cod">'+p.codigo+(p.marca?' · '+p.marca:'')+'</div></div>'
+      +'<div class="prod-preco">'+fmtBRL(preco)+'</div>'
+      +'</div>';
+  }).join('');
+}
+
+function selProd(codigo){
+  const p = DB.produtos.find(function(x){ return x.codigo===codigo; });
+  if(!p) return;
+  bpSel = p;
+  const preco = p.preco_venda || p.preco_custo || 0;
+  document.getElementById('bp-sel-nome').textContent = p.descricao;
+  document.getElementById('bp-sel-cod').textContent = 'Cod: '+p.codigo;
+  document.getElementById('bp-sel-preco').textContent = fmtBRL(preco);
+  document.getElementById('bp-sel-marca').textContent = p.marca||'';
+  document.getElementById('bp-sel').style.display = 'block';
+  document.getElementById('bp-lista').innerHTML = '';
+  sv('bp-input','');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function addAoOrc(){
+  if(!bpSel) return;
+  const p = bpSel;
+  const exist = orcItens.find(function(x){ return x.codigo===p.codigo; });
+  if(exist){ exist.qtd++; }
+  else {
+    orcItens.push({
+      codigo: p.codigo,
+      descricao: p.descricao,
+      marca: p.marca||'',
+      preco_unit: p.preco_venda || p.preco_custo || 0,
+      preco_custo: p.preco_custo || 0,
+      qtd: 1, desc_item: 0,
+    });
+  }
+  renderItens();
+  notif('+ '+p.descricao.substring(0,25)+'... adicionado');
+  document.getElementById('bp-sel').style.display = 'none';
+  // Ir para aba orçamento
+  goPage('orc');
+}
+
+function waPreco(){
+  if(!bpSel) return;
+  const p = bpSel;
+  const preco = p.preco_venda || p.preco_custo || 0;
+  const nl = '%0A';
+  const msg = '*HP Agroshop*'+nl+nl
+    +'Produto: *'+p.descricao+'*'+nl
+    +'Codigo: '+p.codigo+nl
+    +(p.marca?'Marca: '+p.marca+nl:'')
+    +'Preco: *'+fmtBRL(preco)+'*'+nl+nl
+    +EMPRESA.fone+' | '+EMPRESA.email;
+  window.open('https://wa.me/?text='+msg, '_blank');
+}
+
+// ═══ ORÇAMENTO ═══
+function renderItens(){
+  const div = document.getElementById('orc-itens');
+  const descWrap = document.getElementById('orc-desc-wrap');
+  const totalBox = document.getElementById('orc-total-box');
+
+  if(!orcItens.length){
+    div.innerHTML = '<div class="empty"><span class="ei">🛒</span>Nenhum item ainda<br><small>Va em Busca e adicione produtos</small></div>';
+    if(descWrap) descWrap.style.display='none';
+    if(totalBox) totalBox.style.display='none';
+    document.getElementById('orc-comissao-box').style.display='none';
+    return;
+  }
+
+  if(descWrap) descWrap.style.display='block';
+  if(totalBox) totalBox.style.display='flex';
+
+  div.innerHTML = orcItens.map(function(it, idx){
+    const tot = it.qtd * it.preco_unit;
+    return '<div class="item-row">'
+      +'<div class="item-info">'
+        +'<div class="item-nome">'+it.descricao+'</div>'
+        +'<div class="item-cod">'+it.codigo+(it.marca?' · '+it.marca:'')+'</div>'
+        +'<div class="item-preco">'+fmtBRL(tot)+'</div>'
+      +'</div>'
+      +'<div class="qty-ctrl">'
+        +'<div class="qty-btn" data-idx="'+idx+'" onclick="chgQtd(parseInt(this.dataset.idx),-1)">-</div>'
+        +'<div class="qty-num">'+it.qtd+'</div>'
+        +'<div class="qty-btn" data-idx="'+idx+'" onclick="chgQtd(parseInt(this.dataset.idx),1)">+</div>'
+        +'<div class="qty-btn" data-idx="'+idx+'" onclick="remItem(parseInt(this.dataset.idx))" style="color:var(--red);margin-left:2px">x</div>'
+      +'</div>'
+      +'</div>';
+  }).join('');
+
+  calcTotal();
+}
+
+function chgQtd(idx, delta){
+  if(orcItens[idx]){
+    orcItens[idx].qtd = Math.max(1, orcItens[idx].qtd + delta);
+    renderItens();
+  }
+}
+
+function remItem(idx){
+  orcItens.splice(idx, 1);
+  renderItens();
+}
+
+function calcTotal(){
+  const subtotal = orcItens.reduce(function(s,it){ return s+it.qtd*it.preco_unit; }, 0);
+  const desc = parseFloat(v('orc-desc'))||0;
+  const total = subtotal * (1 - desc/100);
+  const totalEl = document.getElementById('orc-total');
+  if(totalEl) totalEl.textContent = fmtBRL(total);
+
+  // Comissão
+  const custo = orcItens.reduce(function(s,it){ return s+it.qtd*(it.preco_custo||0); }, 0);
+  const lucro = total - custo;
+  const comissao = lucro > 0 ? lucro * 0.25 : 0;
+  const cBox = document.getElementById('orc-comissao-box');
+  const cVal = document.getElementById('orc-comissao-val');
+  const cDet = document.getElementById('orc-comissao-det');
+  if(cBox && custo > 0){
+    cBox.style.display = 'block';
+    if(cVal) cVal.textContent = fmtBRL(comissao);
+    if(cDet) cDet.textContent = lucro<=0 ? 'Sem comissao neste negocio' : '25% sobre lucro de '+fmtBRL(lucro);
+    if(cVal) cVal.style.color = comissao>0 ? '#a78bfa' : 'var(--red)';
+  } else if(cBox) { cBox.style.display='none'; }
+}
+
+function salvarOrc(){
+  const cliente = v('orc-cliente').trim();
+  if(!cliente){ notif('Informe o nome do cliente'); return; }
+  if(!orcItens.length){ notif('Adicione pelo menos um produto'); return; }
+
+  const subtotal = orcItens.reduce(function(s,it){ return s+it.qtd*it.preco_unit; }, 0);
+  const desc = parseFloat(v('orc-desc'))||0;
+  const total = subtotal*(1-desc/100);
+  const produto = orcItens.length===1 ? orcItens[0].descricao : orcItens.length+' itens';
+  const custo = orcItens.reduce(function(s,it){ return s+it.qtd*(it.preco_custo||0); }, 0);
+  const lucro = total - custo;
+  const comissao = lucro>0 ? parseFloat((lucro*0.25).toFixed(2)) : 0;
+  const hoje = new Date().toISOString().split('T')[0];
+
+  const cot = {
+    id: String(Date.now()),
+    vendedor: SESSION.vendedor || SESSION.nome,
+    produtor: cliente,
+    data: hoje,
+    produto: produto,
+    valor: parseFloat(total.toFixed(2)),
+    frete: 'cif',
+    pgto: v('orc-pgto'),
+    temp: v('orc-temp'),
+    status: 'aberto',
+    cidade: '', estado: '',
+    obs: desc>0 ? 'Desconto: '+desc+'%' : '',
+    itens: JSON.stringify(orcItens),
+    comissao: comissao,
+    desconto_pct: desc,
+  };
+  db.collection('cotacoes').doc(cot.id).set(cot);
+  notif('Cotacao salva — '+fmtBRL(total));
+  limparOrc();
+  goPage('cots');
+}
+
+function waOrcamento(){
+  const cliente = v('orc-cliente').trim() || 'Cliente';
+  if(!orcItens.length){ notif('Adicione produtos ao orcamento'); return; }
+  const subtotal = orcItens.reduce(function(s,it){ return s+it.qtd*it.preco_unit; }, 0);
+  const desc = parseFloat(v('orc-desc'))||0;
+  const total = subtotal*(1-desc/100);
+  const pgto = PGTO[v('orc-pgto')]||v('orc-pgto');
+  const nl = '%0A';
+  let partes = ['*HP Agroshop - Proposta*','Para: *'+cliente+'*',''];
+  orcItens.forEach(function(it){
+    partes.push('- '+it.descricao+' x'+it.qtd+' = '+fmtBRL(it.qtd*it.preco_unit));
+  });
+  if(desc>0) partes.push('Desconto: '+desc+'%');
+  partes.push('','*TOTAL: '+fmtBRL(total)+'*','Pagamento: '+pgto,'','Duvidas: '+EMPRESA.fone);
+  window.open('https://wa.me/?text='+partes.join(nl), '_blank');
+}
+
+function limparOrc(){
+  orcItens = [];
+  sv('orc-cliente',''); sv('orc-desc','');
+  sv('orc-pgto','avista'); sv('orc-temp','morno');
+  renderItens();
+}
+
+// ═══ COTAÇÕES ═══
+function renderCots(){
+  const div = document.getElementById('cots-lista');
+  if(!div) return;
+
+  // Filtrar por vendedor logado
+  const vendNome = SESSION ? (SESSION.vendedor || SESSION.nome) : '';
+  let arr = DB.cotacoes;
+  if(SESSION && SESSION.role === 'vendedor'){
+    arr = arr.filter(function(c){ return c.vendedor === vendNome; });
+  }
+
+  if(!arr.length){
+    div.innerHTML = '<div class="empty"><span class="ei">📋</span>Nenhuma cotacao ainda</div>';
+    return;
+  }
+
+  const tempLabel = {frio:'Frio',morno:'Morno',quente:'Quente'};
+  div.innerHTML = arr.slice(0, 50).map(function(ct){
+    const dias = diasDesde(ct.data);
+    let agingStr = '';
+    if(ct.status==='aberto' && dias!==null){
+      if(dias>15) agingStr = '<span class="aging-over">'+dias+'d!</span>';
+      else if(dias>7) agingStr = '<span class="aging-warn">'+dias+'d</span>';
+      else agingStr = '<span style="color:var(--grn)">'+dias+'d</span>';
+    }
+    return '<div class="cot-card" style="cursor:pointer" data-cid="'+ct.id+'" onclick="abrirDetalheCot(this.dataset.cid)">'
+      +'<div class="cot-header">'
+        +'<div class="cot-cliente">'+ct.produtor+'</div>'
+        +'<div class="cot-valor">'+fmtBRL(ct.valor)+'</div>'
+      +'</div>'
+      +'<div class="cot-info">'
+        +'<span>'+fmtDate(ct.data)+'</span>'
+        +'<span class="badge '+(ct.temp||'frio')+'">'+tempLabel[ct.temp||'frio']+'</span>'
+        +'<span class="badge '+(ct.status||'aberto')+'">'+((ct.status==='ganho'?'Ganho':ct.status==='perdido'?'Perdido':'Aberto'))+'</span>'
+        +(agingStr?'<span>'+agingStr+'</span>':'')
+        +'<span style="color:var(--mu)">'+ct.vendedor+'</span>'
+        +(ct.produto?'<span style="color:var(--mu);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+ct.produto+'</span>':'')
+      +'</div>'
+      +'<div style="font-size:11px;color:var(--acc);margin-top:6px;font-weight:600">Toque para ver detalhes e enviar PDF</div>'
+      +'</div>';
+  }).join('');
+}
+
+// ═══ CADASTRAR CLIENTE ═══
+function salvarCliente(){
+  const nome = v('cad-nome').trim();
+  const tel = v('cad-tel').trim();
+  const cidade = v('cad-cidade').trim();
+  const estado = v('cad-estado');
+  if(!nome){ notif('Informe o nome do cliente'); return; }
+  if(!tel){ notif('Informe o telefone'); return; }
+  const cad = {
+    id: String(Date.now()),
+    tipo: 'cliente',
+    nome: nome, tel: tel, cidade: cidade, estado: estado,
+    doc: v('cad-doc').trim(),
+    empresa: '', endereco: '', numero: '', bairro: '', cep: '',
+    data: new Date().toISOString().split('T')[0],
+    obs: v('cad-obs').trim(),
+  };
+  db.collection('cadastros').doc(cad.id).set(cad);
+  ['cad-nome','cad-tel','cad-cidade','cad-doc','cad-obs'].forEach(function(i){sv(i,'');});
+  sv('cad-estado','');
+  notif('Cliente '+nome+' cadastrado!');
+}
+
+// GERAR PDF
+function gerarPDF(){
+  const cliente = v('orc-cliente').trim() || 'Cliente';
+  const vendedor = SESSION ? (SESSION.vendedor || SESSION.nome) : '';
+  if(!orcItens.length){ notif('Adicione produtos ao orcamento'); return; }
+
+  const subtotal = orcItens.reduce(function(s,it){ return s+it.qtd*it.preco_unit; }, 0);
+  const desc = parseFloat(v('orc-desc'))||0;
+  const total = subtotal*(1-desc/100);
+  const pgto = PGTO[v('orc-pgto')]||v('orc-pgto');
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const validade = new Date(Date.now()+15*86400000).toLocaleDateString('pt-BR');
+  const numOrc = 'ORC-'+Date.now().toString().slice(-6);
+
+  // Linhas da tabela de itens
+  const linhas = orcItens.map(function(it,i){
+    const tot = it.qtd*it.preco_unit;
+    const bg = i%2 ? '#f9f9f9' : '#fff';
+    return '<tr style="background:'+bg+'">'
+      +'<td>'+it.codigo+'</td>'
+      +'<td>'+it.descricao+'</td>'
+      +'<td>'+it.marca+'</td>'
+      +'<td style="text-align:center">'+it.qtd+'</td>'
+      +'<td style="text-align:right">'+fmtBRL(it.preco_unit)+'</td>'
+      +'<td style="text-align:right;font-weight:700">'+fmtBRL(tot)+'</td>'
+      +'</tr>';
+  }).join('');
+
+  document.getElementById('pdf-content').innerHTML =
+    '<div class="prop-header">'
+      +'<div>'
+        +'<div class="prop-logo">HP <span>Agroshop</span></div>'
+        +'<div style="font-size:11px;color:#555;margin-top:4px">'
+          +EMPRESA.nome+'<br>'
+          +'CNPJ: 49.196.271/0001-53<br>'
+          +'Rua Leonel de Moura Brizola, 08 - Tres de Maio, RS<br>'
+          +EMPRESA.fone+' | '+EMPRESA.email
+        +'</div>'
+      +'</div>'
+      +'<div class="prop-meta">'
+        +'<strong>PROPOSTA COMERCIAL</strong><br>'
+        +'Nr: '+numOrc+'<br>'
+        +'Data: '+hoje+'<br>'
+        +'Validade: '+validade
+      +'</div>'
+    +'</div>'
+
+    +'<div class="prop-section"><h3>Cliente</h3>'
+      +'<div class="prop-row"><span class="lbl">Nome</span><span class="val">'+cliente+'</span></div>'
+      +'<div class="prop-row"><span class="lbl">Vendedor</span><span class="val">'+vendedor+'</span></div>'
+    +'</div>'
+
+    +'<div class="prop-section"><h3>Itens do Orcamento</h3>'
+      +'<table class="prop-items-table">'
+        +'<thead><tr>'
+          +'<th>Codigo</th><th>Descricao</th><th>Marca</th>'
+          +'<th style="text-align:center">Qtd</th>'
+          +'<th style="text-align:right">Unit.</th>'
+          +'<th style="text-align:right">Total</th>'
+        +'</tr></thead>'
+        +'<tbody>'+linhas+'</tbody>'
+      +'</table>'
+    +'</div>'
+
+    +'<div style="display:flex;justify-content:flex-end">'
+      +'<div style="min-width:240px">'
+        +(desc>0
+          ? '<div class="prop-row"><span class="lbl">Subtotal</span><span class="val">'+fmtBRL(subtotal)+'</span></div>'
+            +'<div class="prop-row"><span class="lbl">Desconto ('+desc+'%)</span><span class="val" style="color:#e05c2a">- '+fmtBRL(subtotal*desc/100)+'</span></div>'
+          : ''
+        )
+        +'<div class="prop-total-box">'
+          +'<div class="prop-total-lbl">VALOR TOTAL</div>'
+          +'<div class="prop-total-val">'+fmtBRL(total)+'</div>'
+        +'</div>'
+      +'</div>'
+    +'</div>'
+
+    +'<div class="prop-section" style="margin-top:16px"><h3>Condicoes</h3>'
+      +'<div class="prop-row"><span class="lbl">Pagamento</span><span class="val">'+pgto+'</span></div>'
+      +'<div class="prop-row"><span class="lbl">Frete</span><span class="val">CIF</span></div>'
+      +'<div class="prop-row"><span class="lbl">Validade</span><span class="val">15 dias (ate '+validade+')</span></div>'
+    +'</div>'
+
+    +'<div class="prop-footer">'
+      +EMPRESA.nome+' | CNPJ: 49.196.271/0001-53<br>'
+      +'Tres de Maio, RS | '+EMPRESA.fone+' | '+EMPRESA.email+'<br>'
+      +'Proposta valida por 15 dias. Precos sujeitos a alteracao.'
+    +'</div>';
+
+  document.getElementById('pdf-modal').classList.add('open');
+  window.scrollTo(0,0);
+}
+
+// COTAÇÃO DETALHE
+let cotAtual = null;
+
+function abrirDetalheCot(id) {
+  const ct = DB.cotacoes.find(function(x){ return String(x.id)===String(id); });
+  if(!ct) return;
+  cotAtual = ct;
+  const tempLabel = {frio:'Frio',morno:'Morno',quente:'Quente'};
+  const pgtoLabel = PGTO[ct.pgto]||ct.pgto||'--';
+  const dias = diasDesde(ct.data);
+
+  // Tentar pegar itens detalhados
+  let itensHTML = '';
+  if(ct.itens){
+    try {
+      const itens = JSON.parse(ct.itens);
+      itensHTML = '<div style="margin:12px 0;padding:12px;background:var(--s2);border-radius:10px">'
+        +'<div style="font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Itens</div>'
+        + itens.map(function(it){
+          return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px">'
+            +'<div><div style="font-weight:600">'+it.descricao+'</div>'
+            +'<div style="font-size:11px;color:var(--mu)">'+it.codigo+' x'+it.qtd+'</div></div>'
+            +'<div style="font-weight:700;color:var(--grn)">'+fmtBRL(it.qtd*it.preco_unit*(1-(it.desc_item||0)/100))+'</div>'
+            +'</div>';
+        }).join('')
+        +'</div>';
+    } catch(e){}
+  }
+
+  document.getElementById('cot-modal-content').innerHTML =
+    '<div style="background:var(--s2);border-radius:10px;padding:14px;margin-bottom:12px">'
+      +'<div style="font-size:18px;font-weight:700;margin-bottom:4px">'+ct.produtor+'</div>'
+      +'<div style="font-size:24px;font-weight:800;color:var(--grn);margin-bottom:8px">'+fmtBRL(ct.valor)+'</div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:6px">'
+        +'<span class="badge '+(ct.temp||'frio')+'">'+tempLabel[ct.temp||'frio']+'</span>'
+        +'<span class="badge '+(ct.status||'aberto')+'">'+(ct.status==='ganho'?'Ganho':ct.status==='perdido'?'Perdido':'Aberto')+'</span>'
+        +(dias!==null && ct.status==='aberto' ? '<span style="font-size:11px;color:'+(dias>15?'var(--red)':dias>7?'var(--yel)':'var(--grn)')+'">'+dias+' dias</span>' : '')
+      +'</div>'
+    +'</div>'
+    +'<div style="font-size:13px;color:var(--mu);display:flex;flex-direction:column;gap:6px;margin-bottom:10px">'
+      +'<div><strong style="color:var(--tx)">Data:</strong> '+fmtDate(ct.data)+'</div>'
+      +'<div><strong style="color:var(--tx)">Vendedor:</strong> '+ct.vendedor+'</div>'
+      +'<div><strong style="color:var(--tx)">Produto:</strong> '+ct.produto+'</div>'
+      +'<div><strong style="color:var(--tx)">Pagamento:</strong> '+pgtoLabel+'</div>'
+      +'<div><strong style="color:var(--tx)">Frete:</strong> '+(ct.frete||'CIF').toUpperCase()+'</div>'
+      +(ct.cidade ? '<div><strong style="color:var(--tx)">Cidade:</strong> '+ct.cidade+(ct.estado?' / '+ct.estado:'')+'</div>' : '')
+      +(ct.obs ? '<div><strong style="color:var(--tx)">Obs:</strong> '+ct.obs+'</div>' : '')
+    +'</div>'
+    + itensHTML;
+
+  document.getElementById('cot-modal').style.display = 'block';
+  window.scrollTo(0,0);
+}
+
+function gerarPDFCot() {
+  if(!cotAtual) return;
+  const ct = cotAtual;
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const validade = new Date(Date.now()+15*86400000).toLocaleDateString('pt-BR');
+  const numOrc = 'COT-'+String(ct.id).slice(-6);
+  const pgtoLabel = PGTO[ct.pgto]||ct.pgto||'--';
+
+  // Itens detalhados ou linha única
+  let linhasTabela = '';
+  let temItens = false;
+  if(ct.itens){
+    try {
+      const itens = JSON.parse(ct.itens);
+      temItens = true;
+      linhasTabela = itens.map(function(it,i){
+        const tot = it.qtd*it.preco_unit*(1-(it.desc_item||0)/100);
+        return '<tr style="background:'+(i%2?'#f9f9f9':'#fff')+'">'
+          +'<td>'+it.codigo+'</td>'
+          +'<td>'+it.descricao+'</td>'
+          +'<td>'+it.marca+'</td>'
+          +'<td style="text-align:center">'+it.qtd+'</td>'
+          +'<td style="text-align:right">'+fmtBRL(it.preco_unit)+'</td>'
+          +'<td style="text-align:right;font-weight:700">'+fmtBRL(tot)+'</td>'
+          +'</tr>';
+      }).join('');
+    } catch(e){}
+  }
+
+  const itensSection = temItens
+    ? '<div class="prop-section"><h3>Itens</h3>'
+      +'<table class="prop-items-table"><thead><tr>'
+      +'<th>Codigo</th><th>Descricao</th><th>Marca</th>'
+      +'<th style="text-align:center">Qtd</th>'
+      +'<th style="text-align:right">Unit.</th>'
+      +'<th style="text-align:right">Total</th>'
+      +'</tr></thead><tbody>'+linhasTabela+'</tbody></table></div>'
+    : '<div class="prop-section"><h3>Produto / Equipamento</h3>'
+      +'<div class="prop-row"><span class="lbl">Descricao</span><span class="val">'+ct.produto+'</span></div>'
+      +'</div>';
+
+  document.getElementById('pdf-content').innerHTML =
+    '<div class="prop-header">'
+      +'<div>'
+        +'<div class="prop-logo">HP <span>Agroshop</span></div>'
+        +'<div style="font-size:11px;color:#555;margin-top:4px">'
+          +EMPRESA.nome+'<br>'
+          +'CNPJ: 49.196.271/0001-53<br>'
+          +'Rua Leonel de Moura Brizola, 08 - Tres de Maio, RS<br>'
+          +EMPRESA.fone+' | '+EMPRESA.email
+        +'</div>'
+      +'</div>'
+      +'<div class="prop-meta">'
+        +'<strong>PROPOSTA COMERCIAL</strong><br>'
+        +'Nr: '+numOrc+'<br>'
+        +'Data: '+hoje+'<br>'
+        +'Validade: '+validade
+      +'</div>'
+    +'</div>'
+    +'<div class="prop-section"><h3>Cliente</h3>'
+      +'<div class="prop-row"><span class="lbl">Nome</span><span class="val">'+ct.produtor+'</span></div>'
+      +(ct.cidade?'<div class="prop-row"><span class="lbl">Municipio</span><span class="val">'+ct.cidade+(ct.estado?' / '+ct.estado:'')+'</span></div>':'')
+      +'<div class="prop-row"><span class="lbl">Vendedor</span><span class="val">'+ct.vendedor+'</span></div>'
+    +'</div>'
+    + itensSection
+    +'<div style="display:flex;justify-content:flex-end">'
+      +'<div style="min-width:240px">'
+        +'<div class="prop-total-box">'
+          +'<div class="prop-total-lbl">VALOR TOTAL</div>'
+          +'<div class="prop-total-val">'+fmtBRL(ct.valor)+'</div>'
+        +'</div>'
+      +'</div>'
+    +'</div>'
+    +'<div class="prop-section" style="margin-top:16px"><h3>Condicoes</h3>'
+      +'<div class="prop-row"><span class="lbl">Pagamento</span><span class="val">'+pgtoLabel+'</span></div>'
+      +'<div class="prop-row"><span class="lbl">Frete</span><span class="val">'+(ct.frete||'CIF').toUpperCase()+'</span></div>'
+      +'<div class="prop-row"><span class="lbl">Validade</span><span class="val">15 dias (ate '+validade+')</span></div>'
+      +(ct.obs?'<div class="prop-row"><span class="lbl">Obs.</span><span class="val">'+ct.obs+'</span></div>':'')
+    +'</div>'
+    +'<div class="prop-footer">'
+      +EMPRESA.nome+' | CNPJ: 49.196.271/0001-53<br>'
+      +'Tres de Maio, RS | '+EMPRESA.fone+' | '+EMPRESA.email+'<br>'
+      +'Proposta valida por 15 dias.'
+    +'</div>';
+
+  // Fechar modal cotacao e abrir PDF
+  document.getElementById('cot-modal').style.display = 'none';
+  document.getElementById('pdf-modal').classList.add('open');
+  window.scrollTo(0,0);
+}
+
+function compartilharCotWA() {
+  if(!cotAtual) return;
+  const ct = cotAtual;
+  const pgtoLabel = PGTO[ct.pgto]||ct.pgto||'--';
+  const nl = '%0A';
+  let partes = [
+    '*HP Agroshop - Proposta Comercial*',
+    'Para: *'+ct.produtor+'*',
+    'Vendedor: '+ct.vendedor,
+    ''
+  ];
+  if(ct.itens){
+    try {
+      const itens = JSON.parse(ct.itens);
+      partes.push('*Itens:*');
+      itens.forEach(function(it){
+        partes.push('- '+it.descricao+' x'+it.qtd+' = '+fmtBRL(it.qtd*it.preco_unit*(1-(it.desc_item||0)/100)));
+      });
+      partes.push('');
+    } catch(e){}
+  } else {
+    partes.push('Produto: '+ct.produto);
+    partes.push('');
+  }
+  partes.push('*TOTAL: '+fmtBRL(ct.valor)+'*');
+  partes.push('Pagamento: '+pgtoLabel);
+  partes.push('');
+  partes.push('Duvidas: '+EMPRESA.fone+' | '+EMPRESA.email);
+  window.open('https://wa.me/?text='+partes.join(nl), '_blank');
+}
+
+function compartilharPDFWA() {
+  // No celular, orienta o usuario a salvar o PDF e compartilhar
+  // Como nao e possivel anexar PDF direto via URL, enviamos a mensagem de texto formatada
+  if(cotAtual) {
+    compartilharCotWA();
+  } else {
+    waOrcamento();
+  }
+  document.getElementById('pdf-modal').classList.remove('open');
+}
+
+// INIT
+document.getElementById('login-screen').style.display = 'flex';
+document.getElementById('app').style.display = 'none';
+</script>
+</body>
+</html>
